@@ -1,0 +1,436 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private profile record for an authenticated KuroForge Studio user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "User display name from Google Auth."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "Verified email address of the user."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 512,
+          "description": "Optional avatar URL from Google Auth."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": ["uid", "displayName", "email", "photoURL", "createdAt", "updatedAt"]
+    },
+    "StudioProject": {
+      "title": "StudioProject",
+      "description": "Synced KuroForge app builder project metadata, GitHub target, and Kurohost VPS hosting profile (excluding secrets).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Workspace project slug identifier."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the project owner."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Human-readable project name."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Short project description."
+        },
+        "framework": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Target framework stack label."
+        },
+        "entryFile": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Primary entry file path."
+        },
+        "githubOwner": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "GitHub account or organization name."
+        },
+        "githubRepo": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "GitHub repository name."
+        },
+        "githubBranch": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Target GitHub branch."
+        },
+        "githubLastRemoteSha": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Most recently pushed Git commit SHA."
+        },
+        "kurohostAlias": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "SSH Host alias for Kurohost VPS."
+        },
+        "kurohostHost": {
+          "type": "string",
+          "maxLength": 255,
+          "description": "IP address or hostname of the Kurohost VPS."
+        },
+        "kurohostSshPort": {
+          "type": "integer",
+          "description": "SSH port number (1-65535)."
+        },
+        "kurohostSshUser": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "SSH login username."
+        },
+        "kurohostIdentityFilePath": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Local path to SSH key PEM file used in command templates."
+        },
+        "kurohostAppDir": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Remote deployment directory on the VPS."
+        },
+        "kurohostDomain": {
+          "type": "string",
+          "maxLength": 255,
+          "description": "Optional public domain mapped to the VPS."
+        },
+        "kurohostAppPort": {
+          "type": "integer",
+          "description": "Application listening port on the VPS (1-65535)."
+        },
+        "kurohostProcessManager": {
+          "type": "string",
+          "enum": ["pm2", "systemd", "docker"],
+          "description": "Process manager used on Kurohost VPS."
+        },
+        "kurohostDeployMethod": {
+          "type": "string",
+          "enum": ["webhook", "ssh-rsync", "github-actions"],
+          "description": "Release deployment trigger method."
+        },
+        "kurohostDeployWebhookUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Optional HTTPS deploy webhook endpoint."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when project document was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when project document was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "name",
+        "description",
+        "framework",
+        "entryFile",
+        "githubOwner",
+        "githubRepo",
+        "githubBranch",
+        "githubLastRemoteSha",
+        "kurohostAlias",
+        "kurohostHost",
+        "kurohostSshPort",
+        "kurohostSshUser",
+        "kurohostIdentityFilePath",
+        "kurohostAppDir",
+        "kurohostDomain",
+        "kurohostAppPort",
+        "kurohostProcessManager",
+        "kurohostDeployMethod",
+        "kurohostDeployWebhookUrl",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DeploymentRecord": {
+      "title": "DeploymentRecord",
+      "description": "Immutable release and deployment log entry for a Kurohost VPS project.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique deployment record identifier."
+        },
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent StudioProject ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "commitSha": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Git commit short or full SHA deployed."
+        },
+        "commitMessage": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Commit message associated with the release."
+        },
+        "targetHost": {
+          "type": "string",
+          "maxLength": 255,
+          "description": "VPS hostname or domain targeted."
+        },
+        "method": {
+          "type": "string",
+          "enum": ["webhook", "ssh-rsync", "github-actions"],
+          "description": "Deployment delivery mechanism."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["success", "failed", "bundled"],
+          "description": "Terminal outcome status of the deployment."
+        },
+        "durationMs": {
+          "type": "integer",
+          "description": "Execution duration in milliseconds."
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Human-readable deployment outcome summary."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when deployment record was logged."
+        }
+      },
+      "required": [
+        "id",
+        "projectId",
+        "ownerId",
+        "commitSha",
+        "commitMessage",
+        "targetHost",
+        "method",
+        "status",
+        "durationMs",
+        "summary",
+        "createdAt"
+      ]
+    },
+    "AssistantChatMessage": {
+      "title": "AssistantChatMessage",
+      "description": "Immutable Gemini builder conversation message persisted per project.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique message identifier."
+        },
+        "projectId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent StudioProject ID."
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "assistant"],
+          "description": "Message sender role."
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 20000,
+          "description": "Message text content."
+        },
+        "model": {
+          "type": "string",
+          "maxLength": 64,
+          "description": "Gemini model identifier or empty string for user messages."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when message was recorded."
+        }
+      },
+      "required": [
+        "id",
+        "projectId",
+        "ownerId",
+        "role",
+        "content",
+        "model",
+        "createdAt"
+      ]
+    },
+    "AccessRequest": {
+      "title": "AccessRequest",
+      "description": "Admin approval record controlling whether a newly signed-in Google user is approved to access Wislee de Genie.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the requesting user."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254,
+          "description": "Verified Google email address of the requesting user."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Display name from Google Auth."
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 512,
+          "description": "Optional avatar URL from Google Auth."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "user"],
+          "description": "Assigned role (only admin can elevate or approve)."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"],
+          "description": "Admin approval gate status."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional short note from the user requesting access."
+        },
+        "reviewedBy": {
+          "type": "string",
+          "maxLength": 254,
+          "description": "Email of the admin who approved or rejected the request, or empty string if pending."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the access request was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the access request was last updated."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "displayName",
+        "photoURL",
+        "role",
+        "status",
+        "note",
+        "reviewedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private user profile documents strictly scoped to the authenticated owner."
+    },
+    "/accessRequests/{userId}": {
+      "schema": {
+        "$ref": "#/entities/AccessRequest"
+      },
+      "description": "Admin approval gate records controlling tool access for new users; readable by owner or admin, approvable only by admin."
+    },
+    "/projects/{projectId}": {
+      "schema": {
+        "$ref": "#/entities/StudioProject"
+      },
+      "description": "User-owned KuroForge Studio app workspaces and non-secret GitHub/Kurohost VPS profiles."
+    },
+    "/projects/{projectId}/deployments/{deploymentId}": {
+      "schema": {
+        "$ref": "#/entities/DeploymentRecord"
+      },
+      "description": "Immutable Kurohost VPS release audit history under a parent project."
+    },
+    "/projects/{projectId}/messages/{messageId}": {
+      "schema": {
+        "$ref": "#/entities/AssistantChatMessage"
+      },
+      "description": "Immutable Gemini assistant conversation messages under a parent project."
+    }
+  }
+}

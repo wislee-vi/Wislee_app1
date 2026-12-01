@@ -1,0 +1,12 @@
+{
+  "name": "KuroForge Studio",
+  "description": "Bob the Genie — Parent Genie & Child App Builder with Master SSO, Tester 3-tester suite, Heart GitHub subbranches, DhanHQ trading, DNS server, and Kurohost VPS hosting.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone",
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

@@ -1,0 +1,335 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    // Bootstrapped verified Admin (veteran.wislee@gmail.com)
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'veteran.wislee@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isApprovedUser() {
+      return isAdmin() || (
+        isVerifiedUser() &&
+        exists(/databases/$(database)/documents/accessRequests/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/accessRequests/$(request.auth.uid)).data.status == 'approved'
+      );
+    }
+
+    function isProjectOwner(projectId) {
+      return exists(/databases/$(database)/documents/projects/$(projectId)) &&
+        get(/databases/$(database)/documents/projects/$(projectId)).data.ownerId == request.auth.uid;
+    }
+
+    // --- Validation Blueprints (Synchronized with firebase-blueprint.json) ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.uid == request.auth.uid &&
+        data.displayName is string && data.displayName.size() <= 120 &&
+        data.email is string && data.email.size() <= 254 &&
+        data.email == request.auth.token.email &&
+        data.photoURL is string && data.photoURL.size() <= 512 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAccessRequest(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'email', 'displayName', 'photoURL', 'role', 'status',
+          'note', 'reviewedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'photoURL', 'role', 'status',
+          'note', 'reviewedBy', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.uid) &&
+        data.uid == userId &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        data.displayName is string && data.displayName.size() <= 120 &&
+        data.photoURL is string && data.photoURL.size() <= 512 &&
+        data.role is string && data.role in ['admin', 'user'] &&
+        data.status is string && data.status in ['pending', 'approved', 'rejected'] &&
+        data.note is string && data.note.size() <= 300 &&
+        data.reviewedBy is string && data.reviewedBy.size() <= 254 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data, projectId) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'name', 'description', 'framework', 'entryFile',
+          'githubOwner', 'githubRepo', 'githubBranch', 'githubLastRemoteSha',
+          'kurohostAlias', 'kurohostHost', 'kurohostSshPort', 'kurohostSshUser',
+          'kurohostIdentityFilePath', 'kurohostAppDir', 'kurohostDomain',
+          'kurohostAppPort', 'kurohostProcessManager', 'kurohostDeployMethod',
+          'kurohostDeployWebhookUrl', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'description', 'framework', 'entryFile',
+          'githubOwner', 'githubRepo', 'githubBranch', 'githubLastRemoteSha',
+          'kurohostAlias', 'kurohostHost', 'kurohostSshPort', 'kurohostSshUser',
+          'kurohostIdentityFilePath', 'kurohostAppDir', 'kurohostDomain',
+          'kurohostAppPort', 'kurohostProcessManager', 'kurohostDeployMethod',
+          'kurohostDeployWebhookUrl', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == projectId &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.description is string && data.description.size() <= 500 &&
+        data.framework is string && data.framework.size() <= 100 &&
+        data.entryFile is string && data.entryFile.size() <= 200 &&
+        data.githubOwner is string && data.githubOwner.size() <= 100 &&
+        data.githubRepo is string && data.githubRepo.size() <= 100 &&
+        data.githubBranch is string && data.githubBranch.size() <= 100 &&
+        data.githubLastRemoteSha is string && data.githubLastRemoteSha.size() <= 64 &&
+        data.kurohostAlias is string && data.kurohostAlias.size() <= 100 &&
+        data.kurohostHost is string && data.kurohostHost.size() <= 255 &&
+        data.kurohostSshPort is int && data.kurohostSshPort >= 1 && data.kurohostSshPort <= 65535 &&
+        data.kurohostSshUser is string && data.kurohostSshUser.size() <= 64 &&
+        data.kurohostIdentityFilePath is string && data.kurohostIdentityFilePath.size() <= 300 &&
+        data.kurohostAppDir is string && data.kurohostAppDir.size() <= 300 &&
+        data.kurohostDomain is string && data.kurohostDomain.size() <= 255 &&
+        data.kurohostAppPort is int && data.kurohostAppPort >= 1 && data.kurohostAppPort <= 65535 &&
+        data.kurohostProcessManager is string && data.kurohostProcessManager in ['pm2', 'systemd', 'docker'] &&
+        data.kurohostDeployMethod is string && data.kurohostDeployMethod in ['webhook', 'ssh-rsync', 'github-actions'] &&
+        data.kurohostDeployWebhookUrl is string && data.kurohostDeployWebhookUrl.size() <= 500 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDeployment(data, projectId, deploymentId) {
+      return data.keys().hasAll([
+          'id', 'projectId', 'ownerId', 'commitSha', 'commitMessage',
+          'targetHost', 'method', 'status', 'durationMs', 'summary', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'projectId', 'ownerId', 'commitSha', 'commitMessage',
+          'targetHost', 'method', 'status', 'durationMs', 'summary', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == deploymentId &&
+        isValidId(data.projectId) &&
+        data.projectId == projectId &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.commitSha is string && data.commitSha.size() <= 64 &&
+        data.commitMessage is string && data.commitMessage.size() <= 240 &&
+        data.targetHost is string && data.targetHost.size() <= 255 &&
+        data.method is string && data.method in ['webhook', 'ssh-rsync', 'github-actions'] &&
+        data.status is string && data.status in ['success', 'failed', 'bundled'] &&
+        data.durationMs is int && data.durationMs >= 0 && data.durationMs <= 3600000 &&
+        data.summary is string && data.summary.size() <= 500 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidChatMessage(data, projectId, messageId) {
+      return data.keys().hasAll([
+          'id', 'projectId', 'ownerId', 'role', 'content', 'model', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'projectId', 'ownerId', 'role', 'content', 'model', 'createdAt'
+        ]) &&
+        isValidId(data.id) &&
+        data.id == messageId &&
+        isValidId(data.projectId) &&
+        data.projectId == projectId &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        data.role is string && data.role in ['user', 'assistant'] &&
+        data.content is string && data.content.size() <= 20000 &&
+        data.model is string && data.model.size() <= 64 &&
+        data.createdAt is timestamp;
+    }
+
+    // --- Collection: /users/{userId} (PII strictly isolated to owner or Admin) ---
+    match /users/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if false;
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        isOwner(userId) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'updatedAt']);
+      allow delete: if isVerifiedUser() && isValidId(userId) && (isOwner(userId) || isAdmin());
+    }
+
+    // --- Collection: /accessRequests/{userId} (Admin Approval Gate) ---
+    match /accessRequests/{userId} {
+      allow get: if isVerifiedUser() && isValidId(userId) && (isOwner(userId) || isAdmin());
+      // Only verified Admin can list all access requests (uses token email check, zero get() cost)
+      allow list: if isVerifiedUser() && request.auth.token.email == 'veteran.wislee@gmail.com';
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidAccessRequest(incoming(), userId) &&
+        incoming().uid == request.auth.uid &&
+        incoming().email == request.auth.token.email &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time && (
+          // Bootstrapped Admin self-registers as approved admin
+          (isAdmin() && incoming().role == 'admin' && incoming().status == 'approved') ||
+          // Any new user MUST start as pending user (cannot self-approve or claim admin)
+          (incoming().role == 'user' && incoming().status == 'pending' && incoming().reviewedBy == '')
+        );
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isValidAccessRequest(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action 1 (Admin): Approve, reject, revoke, or adjust role
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'role', 'reviewedBy', 'updatedAt'])
+          ) ||
+          // Action 2 (Owner while pending): Update display profile or short note only (cannot change status/role)
+          (
+            isOwner(userId) &&
+            existing().status == 'pending' &&
+            incoming().status == 'pending' &&
+            incoming().role == existing().role &&
+            incoming().reviewedBy == existing().reviewedBy &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoURL', 'note', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(userId);
+    }
+
+    // --- Collection: /projects/{projectId} (Approved users & Admin only) ---
+    match /projects/{projectId} {
+      allow get: if isVerifiedUser() && isValidId(projectId) && (existing().ownerId == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser() &&
+        isValidId(projectId) &&
+        isValidProject(incoming(), projectId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isApprovedUser();
+      allow update: if isVerifiedUser() &&
+        isValidId(projectId) &&
+        isValidProject(incoming(), projectId) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().id == existing().id &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        isApprovedUser() && (
+          // Action 1: Update core project metadata
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'description', 'framework', 'entryFile', 'updatedAt'
+          ]) ||
+          // Action 2: Update GitHub sync target
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'githubOwner', 'githubRepo', 'githubBranch', 'githubLastRemoteSha', 'updatedAt'
+          ]) ||
+          // Action 3: Update Kurohost VPS profile
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'kurohostAlias', 'kurohostHost', 'kurohostSshPort', 'kurohostSshUser',
+            'kurohostIdentityFilePath', 'kurohostAppDir', 'kurohostDomain',
+            'kurohostAppPort', 'kurohostProcessManager', 'kurohostDeployMethod',
+            'kurohostDeployWebhookUrl', 'updatedAt'
+          ])
+        );
+      allow delete: if isVerifiedUser() && isValidId(projectId) && (existing().ownerId == request.auth.uid || isAdmin());
+
+      // --- Subcollection: /projects/{projectId}/deployments/{deploymentId} ---
+      match /deployments/{deploymentId} {
+        allow get: if isVerifiedUser() &&
+          isValidId(projectId) &&
+          isValidId(deploymentId) &&
+          existing().ownerId == request.auth.uid &&
+          isProjectOwner(projectId);
+        allow list: if isVerifiedUser() &&
+          existing().ownerId == request.auth.uid &&
+          existing().projectId == projectId;
+        allow create: if isVerifiedUser() &&
+          isValidId(projectId) &&
+          isValidId(deploymentId) &&
+          isValidDeployment(incoming(), projectId, deploymentId) &&
+          incoming().createdAt == request.time &&
+          isApprovedUser() &&
+          isProjectOwner(projectId);
+        // Terminal deployment records are immutable audit logs
+        allow update: if false;
+        allow delete: if isVerifiedUser() &&
+          isValidId(projectId) &&
+          isValidId(deploymentId) &&
+          existing().ownerId == request.auth.uid &&
+          isProjectOwner(projectId);
+      }
+
+      // --- Subcollection: /projects/{projectId}/messages/{messageId} ---
+      match /messages/{messageId} {
+        allow get: if isVerifiedUser() &&
+          isValidId(projectId) &&
+          isValidId(messageId) &&
+          existing().ownerId == request.auth.uid &&
+          isProjectOwner(projectId);
+        allow list: if isVerifiedUser() &&
+          existing().ownerId == request.auth.uid &&
+          existing().projectId == projectId;
+        allow create: if isVerifiedUser() &&
+          isValidId(projectId) &&
+          isValidId(messageId) &&
+          isValidChatMessage(incoming(), projectId, messageId) &&
+          incoming().createdAt == request.time &&
+          isApprovedUser() &&
+          isProjectOwner(projectId);
+        // Chat history messages are append-only
+        allow update: if false;
+        allow delete: if isVerifiedUser() &&
+          isValidId(projectId) &&
+          isValidId(messageId) &&
+          existing().ownerId == request.auth.uid &&
+          isProjectOwner(projectId);
+      }
+    }
+  }
+}

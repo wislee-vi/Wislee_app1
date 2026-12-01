@@ -1,0 +1,33 @@
+{
+  "id": "/",
+  "name": "Bob the Genie",
+  "short_name": "BobTheGenie",
+  "description": "Bob the Genie Parent Genie & Child App Builder with custom avatars, Tester unified 3-tester suite, Heart GitHub subbranches, DhanHQ trading, DNS server, and Kurohost VPS hosting.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0F172A",
+  "background_color": "#0B1120",
+  "categories": ["developer", "productivity", "utilities"],
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
